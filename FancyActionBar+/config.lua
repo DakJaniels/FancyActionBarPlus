@@ -155,7 +155,7 @@ FancyActionBar.abilityConfig =
     [58317] = { 137206 }, -- hircine's rage
     [58325] = { 61704 },  -- hircine's fortitude (minor fortitude)
     [32633] = { 137257 }, -- roar (off-balance)
-    [39113] = { 45834 },  -- ferocious roar (off-balance); 137287 is heavy attack speed buff
+    [39113] = { 109966 }, -- ferocious roar (major courage); alts: 45834 off-balance, 137287 feeding frenzy
     [39114] = { 137312 }, -- deafening roar (off-balance)
     [58742] = { 61743 },  -- Rip and Tear (Off-Balance)
     [58855] = { 58856 },  -- rending claws
@@ -1381,6 +1381,7 @@ FancyActionBar.dontFade =
     -- [137312] = true; -- off-balance
     -- [130129] = true; -- off-balance
     [147417] = true, -- minor courage
+    [109966] = true, -- major courage
 
     -- Two Handed
     -- [38747] = true; -- carve

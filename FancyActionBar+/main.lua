@@ -1411,6 +1411,16 @@ function FancyActionBar.SlotCurrentAbilityConfiguration(id)
         end
     end
 
+    -- Werewolf / temporary / artifact bars only occupy front overlay indices.
+    local activeHotbar = GetActiveHotbarCategory()
+    if activeHotbar ~= HOTBAR_CATEGORY_PRIMARY and activeHotbar ~= HOTBAR_CATEGORY_BACKUP then
+        for i = MIN_INDEX, ULT_INDEX do
+            if FancyActionBar.GetSlotBoundAbilityId(i, activeHotbar) == id then
+                currentSlots[i] = true
+            end
+        end
+    end
+
     for slot in pairs(currentSlots) do
         FancyActionBar.UnslotEffect(slot)
         FancyActionBar.SlotEffect(slot, id, nil, nil, true)
@@ -3026,6 +3036,13 @@ end
 
 function FancyActionBar.SlotEffects(hotbarCategory)
     local currentHotbarCategory = hotbarCategory or GetActiveHotbarCategory()
+    -- OnAllHotbarsUpdated / UI refresh can still report PRIMARY/BACKUP briefly while wolfed;
+    -- keep werewolf binds so Major Courage (and other WW effects) stay slotted.
+    if FancyActionBar.isWerewolf
+        and (currentHotbarCategory == HOTBAR_CATEGORY_PRIMARY or currentHotbarCategory == HOTBAR_CATEGORY_BACKUP)
+    then
+        currentHotbarCategory = HOTBAR_CATEGORY_WEREWOLF
+    end
     if currentHotbarCategory == HOTBAR_CATEGORY_PRIMARY or currentHotbarCategory == HOTBAR_CATEGORY_BACKUP then
         for i = MIN_INDEX, MAX_INDEX do
             FancyActionBar.SlotEffect(i, FancyActionBar.GetSlotBoundAbilityId(i, HOTBAR_CATEGORY_PRIMARY))
@@ -4897,6 +4914,17 @@ function FancyActionBar.RefreshSlottedAbilityConfigurations()
         if backAbilityId and backAbilityId ~= 0 and not refreshedIds[backAbilityId] then
             refreshedIds[backAbilityId] = true
             FancyActionBar.SlotCurrentAbilityConfiguration(backAbilityId)
+        end
+    end
+
+    local activeHotbar = GetActiveHotbarCategory()
+    if activeHotbar ~= HOTBAR_CATEGORY_PRIMARY and activeHotbar ~= HOTBAR_CATEGORY_BACKUP then
+        for slot = MIN_INDEX, ULT_INDEX do
+            local specialAbilityId = FancyActionBar.GetSlotBoundAbilityId(slot, activeHotbar)
+            if specialAbilityId and specialAbilityId ~= 0 and not refreshedIds[specialAbilityId] then
+                refreshedIds[specialAbilityId] = true
+                FancyActionBar.SlotCurrentAbilityConfiguration(specialAbilityId)
+            end
         end
     end
 end
