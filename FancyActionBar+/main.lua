@@ -4,7 +4,7 @@ local FancyActionBar = FancyActionBar
 -----------------------------[    Constants   ]--------------------------------
 -------------------------------------------------------------------------------
 local NAME = "FancyActionBar+"
-local VERSION = "2.19.9"
+local VERSION = "2.20.0"
 local slashCommand = "/fab" or "/FAB"
 local EM = GetEventManager()
 local WM = GetWindowManager()
@@ -1419,6 +1419,16 @@ function FancyActionBar.SlotCurrentAbilityConfiguration(id)
         end
         if I1 == id then
             currentSlots[i + SLOT_INDEX_OFFSET] = true
+        end
+    end
+
+    -- Werewolf / temporary / artifact bars only occupy front overlay indices.
+    local activeHotbar = GetActiveHotbarCategory()
+    if activeHotbar ~= HOTBAR_CATEGORY_PRIMARY and activeHotbar ~= HOTBAR_CATEGORY_BACKUP then
+        for i = MIN_INDEX, ULT_INDEX do
+            if FancyActionBar.GetSlotBoundAbilityId(i, activeHotbar) == id then
+                currentSlots[i] = true
+            end
         end
     end
 
@@ -3037,6 +3047,13 @@ end
 
 function FancyActionBar.SlotEffects(hotbarCategory)
     local currentHotbarCategory = hotbarCategory or GetActiveHotbarCategory()
+    -- OnAllHotbarsUpdated / UI refresh can still report PRIMARY/BACKUP briefly while wolfed;
+    -- keep werewolf binds so Major Courage (and other WW effects) stay slotted.
+    if FancyActionBar.isWerewolf
+        and (currentHotbarCategory == HOTBAR_CATEGORY_PRIMARY or currentHotbarCategory == HOTBAR_CATEGORY_BACKUP)
+    then
+        currentHotbarCategory = HOTBAR_CATEGORY_WEREWOLF
+    end
     if currentHotbarCategory == HOTBAR_CATEGORY_PRIMARY or currentHotbarCategory == HOTBAR_CATEGORY_BACKUP then
         for i = MIN_INDEX, MAX_INDEX do
             FancyActionBar.SlotEffect(i, FancyActionBar.GetSlotBoundAbilityId(i, HOTBAR_CATEGORY_PRIMARY))
@@ -3565,13 +3582,17 @@ end
 --  UI Setup
 --  ---------------------------------
 
--- Move action bar and attributes up a bit.
-function FancyActionBar:AdjustControlsPositions() -- resource bars and default action bar position
+-- Console and Game Core have no saved HUD offsets. PC position comes from HUD_MANAGER.
+function FancyActionBar:AdjustControlsPositions()
     if FAB_ActionBarFakeQS == nil then
         FAB_ActionBarFakeQS = GetControl("FAB_ActionBarFakeQS")
     end
     FAB_ActionBarFakeQS:ClearAnchors()
     FAB_ActionBarFakeQS:SetAnchor(LEFT, ACTION_BAR, LEFT, 0, -5, FAB_ActionBarFakeQS:GetResizeToFitConstrains())
+
+    if not ZO_IsConsoleOrGameCoreUI() then
+        return
+    end
 
     local style = FancyActionBar.constants.style
     local anchor = style.anchor
@@ -4803,7 +4824,7 @@ function FancyActionBar.ApplyPosition() -- check if action bar should be moved.
     FancyActionBar.HideHotkeys(not SV.showHotkeys)
     if not SV.forceAzurahMover then
         FancyActionBar.MoveActionBar()
-        if SV.forceReposition or not FancyActionBar.wasMoved then
+        if ZO_IsConsoleOrGameCoreUI() and (SV.forceReposition or not FancyActionBar.wasMoved) then
             FancyActionBar.RepositionElements()
         end
     end
@@ -4904,6 +4925,17 @@ function FancyActionBar.RefreshSlottedAbilityConfigurations()
         if backAbilityId and backAbilityId ~= 0 and not refreshedIds[backAbilityId] then
             refreshedIds[backAbilityId] = true
             FancyActionBar.SlotCurrentAbilityConfiguration(backAbilityId)
+        end
+    end
+
+    local activeHotbar = GetActiveHotbarCategory()
+    if activeHotbar ~= HOTBAR_CATEGORY_PRIMARY and activeHotbar ~= HOTBAR_CATEGORY_BACKUP then
+        for slot = MIN_INDEX, ULT_INDEX do
+            local specialAbilityId = FancyActionBar.GetSlotBoundAbilityId(slot, activeHotbar)
+            if specialAbilityId and specialAbilityId ~= 0 and not refreshedIds[specialAbilityId] then
+                refreshedIds[specialAbilityId] = true
+                FancyActionBar.SlotCurrentAbilityConfiguration(specialAbilityId)
+            end
         end
     end
 end
@@ -6744,6 +6776,7 @@ local function OnPlayerActivated(_eventId, _initial)
     if firstZone then
         if not ZO_IsConsoleOrGameCoreUI() then
             SetAbilityBarTimersEnabled()
+            FancyActionBar.InitializeHUDManagerIntegration()
         end
         FancyActionBar.InitializeScreenResizeHandler()
         FancyActionBar.UpdateBarSettings(isWeaponSwapLocked, { skipSlots = true })
