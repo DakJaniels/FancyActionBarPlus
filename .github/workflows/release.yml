@@ -1,0 +1,56 @@
+name: Build release
+
+on:
+  push:
+    tags:
+      - '[0-9]*'
+      - 'v[0-9]*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Check release version
+        id: version
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid release tag: $TAG" >&2
+            exit 1
+          fi
+          version="${TAG#v}"
+          manifest_version="$(python -c 'from pathlib import Path; from buildRelease import get_version_from_manifest; import sys; version = get_version_from_manifest(Path("FancyActionBar+") / "FancyActionBar+.addon"); print(version) if version else sys.exit(1)')"
+          if [[ "$version" != "$manifest_version" ]]; then
+            echo "Tag version $version does not match manifest version $manifest_version" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build PC and console packages
+        run: python buildRelease.py
+
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+        shell: bash
+        run: |
+          if ! gh release view "$TAG" --json tagName; then
+            gh release create "$TAG" --verify-tag --generate-notes
+          fi
+          gh release upload "$TAG" \
+            "FancyActionBar+_${VERSION}.zip" \
+            "FancyActionBarPlus_${VERSION}.zip" \
+            --clobber

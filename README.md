@@ -2,6 +2,16 @@ Fancy Action Bar+ builds on the original [Fancy Action Bar](https://www.esoui.co
 
 Bug reports, feedback, and feature requests strongly encouraged! (GitHub preferred: [GitHub](https://github.com/DakJaniels/FancyActionBarPlus))
 
+## Building a release
+
+Update the version in `FancyActionBar+/FancyActionBar+.addon`, then push a matching
+tag such as `2.20.0` or `v2.20.0`. GitHub Actions builds the PC and console ZIPs
+and attaches them to the GitHub Release, creating it if needed. An existing
+asset with the same name is replaced. The workflow fails if the tag and manifest
+versions do not match.
+
+To build locally, run `python buildRelease.py` from the repository root.
+
 ## User Guide and Menu Option Documentation for v2.18.5
 
 ### UI Presets
