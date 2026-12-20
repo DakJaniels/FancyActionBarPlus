@@ -646,6 +646,22 @@ function FancyActionBar.GetDisplayStacks(effect, currentTime)
     return maxStacks
 end
 
+--- Remove stacks. A positive amount decrements by that many; no amount clears them all.
+--- @param abilityId integer
+--- @param fadeBy integer | nil
+--- @param mapType string | nil
+--- @return integer
+function FancyActionBar.ApplyStackFade(abilityId, fadeBy, mapType)
+    if not abilityId then return 0 end
+    local current = FancyActionBar.GetStacks(abilityId, nil, mapType) or 0
+    local nextStacks = 0
+    if type(fadeBy) == "number" and fadeBy > 0 and type(current) == "number" then
+        nextStacks = zo_max(current - fadeBy, 0)
+    end
+    FancyActionBar.SetStacks(abilityId, nextStacks, true, mapType)
+    return nextStacks
+end
+
 function FancyActionBar.UpdateStacksFromEvent(abilityId, stackCount, isFade)
     local debuffStackMap = FancyActionBar.debuffStackMap
     local debuffMapType = debuffStackMap and debuffStackMap[abilityId] and "debuff" or nil
@@ -709,18 +725,13 @@ function FancyActionBar.UpdateStacksFromEvent(abilityId, stackCount, isFade)
         return
     end
 
-    if stackCount ~= nil then
-        local nextStacks = stackCount
-        if isFade and stackCount > 0 then
-            local currentStacks = FancyActionBar.GetStacks(stackSourceId, nil, debuffMapType) or 0
-            nextStacks = zo_max(currentStacks - stackCount, 0)
-        end
-        FancyActionBar.SetStacks(stackSourceId, nextStacks, true, debuffMapType)
+    if isFade then
+        FancyActionBar.ApplyStackFade(stackSourceId, stackCount, debuffMapType)
         return
     end
 
-    if isFade then
-        FancyActionBar.SetStacks(stackSourceId, 0, true, debuffMapType)
+    if stackCount ~= nil then
+        FancyActionBar.SetStacks(stackSourceId, stackCount, true, debuffMapType)
     end
 end
 
@@ -5507,10 +5518,14 @@ function FancyActionBar.HandleEffectFade(effect, specialEffect, updateTime, begi
 
     -- Handle special effect procs
     if FancyActionBar.specialEffectProcs[effect.id] then
-        local success = FancyActionBar.UpdateEffectProcs(effect, specialEffect, EFFECT_RESULT_FADED, stackCount)
+        local success, stacksRemain = FancyActionBar.UpdateEffectProcs(effect)
         if not success then
             -- If proc update fails, just update the end time
             effect.endTime = endTime
+            return
+        end
+        -- A partial stack drop keeps the timer. It refreshes on the next update.
+        if stacksRemain then
             return
         end
     end
@@ -5535,36 +5550,28 @@ function FancyActionBar.HandleMultiTargetFade(effectId, unitTag, unitId, effectS
 end
 
 -- function to update effect procs
-function FancyActionBar.UpdateEffectProcs(effect, specialEffect, change, stackCount)
+function FancyActionBar.UpdateEffectProcs(effect)
     local procUpdates = FancyActionBar.specialEffectProcs[effect.id]
     if not procUpdates then return false end
 
     local procValues = procUpdates[effect.procs]
     if not procValues then return false end
 
-    -- Update effect values from proc
+    -- Stacks on a fade proc are a decrement, not a new total. Copy every other field through.
     for key, value in pairs(procValues) do
-        if key ~= "id" then
+        if key ~= "id" and key ~= "stacks" then
             effect[key] = value
         end
     end
 
-    -- Handle stacks
     local stackSources = effect.stackSources
-    if stackSources and #stackSources > 0 then
-        local stackSourceId = stackSources[1]
-        if effect.stacks then
-            FancyActionBar.SetStacks(stackSourceId, effect.stacks, true)
-        elseif stackCount then
-            local nextStacks = stackCount
-            if change == EFFECT_RESULT_FADED then
-                nextStacks = zo_max((FancyActionBar.GetStacks(stackSourceId) or 0) - stackCount, 0)
-            end
-            FancyActionBar.SetStacks(stackSourceId, nextStacks, true)
-        end
+    local stackSourceId = stackSources and stackSources[1]
+    if not stackSourceId then
+        return true, false
     end
 
-    return true
+    local remaining = FancyActionBar.ApplyStackFade(stackSourceId, procValues.stacks)
+    return true, remaining > 0
 end
 
 function FancyActionBar.HandleDevice(id, specialEffect, change, updateTime, beginTime, endTime)
@@ -6304,10 +6311,7 @@ local function OnEffectChanged(eventCode, change, effectSlot, effectName, unitTa
     if abilityId == 143808 and isGain then
         if FancyActionBar.effects[46331] and (t - lastCW > 0.5) then
             lastCW = t
-            local cwStacks = FancyActionBar.GetStacks(46331) or 0
-            if cwStacks > 0 then
-                FancyActionBar.SetStacks(46331, cwStacks - 1, true)
-            end
+            FancyActionBar.ApplyStackFade(46331, 1)
             return
         end
     end
@@ -6926,17 +6930,13 @@ local function OnReflect(eventId, result, isError, abilityName, abilityGraphic, 
         FancyActionBar.SetStacks(reflectSourceId, specialEffect.stacks, true)
     end
 
-    -- Handle damage shield
+    -- Each absorbed hit removes one charge. The effect fading removes the rest.
     if result == ACTION_RESULT_DAMAGE_SHIELDED then
-        local cur = FancyActionBar.GetStacks(reflectSourceId) or 0
-        if cur and cur > 0 then
-            FancyActionBar.SetStacks(reflectSourceId, cur - 1, true)
-        end
+        FancyActionBar.ApplyStackFade(reflectSourceId, 1)
     end
 
-    -- Handle effect fade
     if (result == ACTION_RESULT_EFFECT_FADED) then
-        FancyActionBar.SetStacks(reflectSourceId, 0, true)
+        FancyActionBar.ApplyStackFade(reflectSourceId)
     end
 end
 

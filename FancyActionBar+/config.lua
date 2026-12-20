@@ -796,6 +796,9 @@ FancyActionBar.stackMap =
         39105
     },
 
+    -- Nothing Wasted (Corpse Consumption mastery)
+    [263461] = { 263461 },
+
 }
 
 FancyActionBar.fixedStacks =
@@ -897,7 +900,7 @@ end
 --- @field stackId table The stack identifier table
 --- @field isReflect boolean | nil Whether the buff is reflectable
 --- @field isSpecialDebuff boolean | nil Whether this is a special debuff
---- @field stacks integer | nil The number of stacks
+--- @field stacks integer | nil On gain, the stack count to assign. On a fade proc, how many stacks to remove; omit to remove them all.
 --- @field procs integer | nil The number of procs
 --- @field hasProced integer | nil Whether the buff has proced
 --- @field isDebuff boolean | nil Whether this is a debuff
@@ -938,17 +941,18 @@ FancyActionBar.specialEffects =
     [38324] = { id = 38317, stackId = { 38317 }, stacks = 1, handler = "reflect", onAbilityUsed = true },                                                                                                     -- absorb missile
 }
 
--- The values as written to the ability corresponding to the id when the fade event happens, and are keyed based on modifying abiliity id and procs number
+-- Applied when the tracked effect fades. Keyed by ability id, then by the effect's procs value.
+-- stacks, when set, is how many stacks to remove. Omit stacks to clear them all.
 FancyActionBar.specialEffectProcs =
 {
-    [35750] = { [1] = { id = 35750, stacks = 0, procs = 1, hasProced = 0, isDebuff = false, }, }, -- Trap Beast Placed
-    [35756] = { [1] = { id = 35750, stacks = 0, procs = 1, hasProced = 0, isDebuff = true, }, },  -- Trap Beast DOT
-    [40372] = { [1] = { id = 40372, stacks = 0, procs = 1, hasProced = 0, isDebuff = false, }, }, -- Lightweight Trap Placed
-    [40375] = { [1] = { id = 40372, stacks = 0, procs = 1, hasProced = 0, isDebuff = true, }, },  -- Lightweight Trap DOT
-    [40382] = { [1] = { id = 40382, stacks = 0, procs = 1, hasProced = 0, isDebuff = false, }, }, -- Barbed Trap Placed
-    [40385] = { [1] = { id = 40382, stacks = 0, procs = 1, hasProced = 0, isDebuff = true, }, },  -- Barbed Trap DOT
-    [40465] = { [1] = { id = 40465, stacks = 0, procs = 1, hasProced = 0, isDebuff = false, }, }, -- Scalding Rune Placed
-    [40468] = { [1] = { id = 40465, stacks = 0, procs = 1, hasProced = 0, isDebuff = true, }, },  -- Scalding Rune DOT
+    [35750] = { [1] = { id = 35750, procs = 1, hasProced = 0, isDebuff = false, }, }, -- Trap Beast Placed
+    [35756] = { [1] = { id = 35750, procs = 1, hasProced = 0, isDebuff = true, }, },  -- Trap Beast DOT
+    [40372] = { [1] = { id = 40372, procs = 1, hasProced = 0, isDebuff = false, }, }, -- Lightweight Trap Placed
+    [40375] = { [1] = { id = 40372, procs = 1, hasProced = 0, isDebuff = true, }, },  -- Lightweight Trap DOT
+    [40382] = { [1] = { id = 40382, procs = 1, hasProced = 0, isDebuff = false, }, }, -- Barbed Trap Placed
+    [40385] = { [1] = { id = 40382, procs = 1, hasProced = 0, isDebuff = true, }, },  -- Barbed Trap DOT
+    [40465] = { [1] = { id = 40465, procs = 1, hasProced = 0, isDebuff = false, }, }, -- Scalding Rune Placed
+    [40468] = { [1] = { id = 40465, procs = 1, hasProced = 0, isDebuff = true, }, },  -- Scalding Rune DOT
 }
 
 -- Class Specific Effects Processed through the FancyActionBar.HandleSpecial function
@@ -1034,10 +1038,11 @@ FancyActionBar.specialClassEffects =
     },
     -- [132] = {}, -- Bone Tyrant
     [133] =
-    {                                                                                          -- Living Death
-        [116450] = { id = 115926, stackId = { 115926 }, duration = 12, onAbilityUsed = true }, -- Restoring Tether
-        [118123] = { id = 118122, stackId = { 118122 }, duration = 12, onAbilityUsed = true }, -- Mortal Coil
-        [118071] = { id = 118070, stackId = { 118070 }, duration = 12, onAbilityUsed = true }, -- Braided Tether
+    {                                                                                                                                                                 -- Living Death
+        [116450] = { id = 115926, stackId = { 115926 }, duration = 12, onAbilityUsed = true },                                                                        -- Restoring Tether
+        [118123] = { id = 118122, stackId = { 118122 }, duration = 12, onAbilityUsed = true },                                                                        -- Mortal Coil
+        [118071] = { id = 118070, stackId = { 118070 }, duration = 12, onAbilityUsed = true },                                                                        -- Braided Tether
+        [263461] = { id = 263461, stackId = { 263461 }, setTime = true, duration = GetAbilityDuration(263461) / 1000, procs = 1 },                 -- Nothing Wasted
     },
 
     -- Templar
@@ -1070,12 +1075,12 @@ FancyActionBar.specialClassEffectProcs =
     -- Sorcerer
     [41] =
     { -- Dark Magic
-        [46331] = { [1] = { id = 46331, stacks = 0, procs = 1, hasProced = 0 } },
+        [46331] = { [1] = { id = 46331, procs = 1, hasProced = 0 } },
     },
     [42] =
     { -- Daedric Summoning
-        [24330] = { [1] = { id = 24330, stacks = 0, procs = 1, hasProced = 0, faded = false }, },
-        [89491] = { [1] = { id = 24330, stacks = 0, procs = 1, hasProced = 0, faded = false } },
+        [24330] = { [1] = { id = 24330, procs = 1, hasProced = 0, faded = false }, },
+        [89491] = { [1] = { id = 24330, procs = 1, hasProced = 0, faded = false } },
     },
     -- [43] = {}, -- Storm Calling
 
@@ -1083,8 +1088,8 @@ FancyActionBar.specialClassEffectProcs =
     -- [38] = {}, -- Assassination
     [39] =
     { -- Shadow
-        [37475] = { [1] = { id = 37475, stacks = 0, procs = 1, hasProced = 0, isDebuff = false, } },
-        [76639] = { [1] = { id = 37475, stacks = 0, procs = 1, hasProced = 0, isDebuff = true } },
+        [37475] = { [1] = { id = 37475, procs = 1, hasProced = 0, isDebuff = false, } },
+        [76639] = { [1] = { id = 37475, procs = 1, hasProced = 0, isDebuff = true } },
         -- [147643] = { [1] = { id = 37475; stacks = 0; procs = 1; hasProced = 0; isDebuff = true } };
     },
     -- [40] = {}, -- Siphoning
@@ -1092,12 +1097,12 @@ FancyActionBar.specialClassEffectProcs =
     -- Warden
     [127] =
     { -- Animal Companions
-        [86009] = { [1] = { id = 86009, stacks = 0, procs = 1, hasProced = 0 }, },
-        [178020] = { [1] = { id = 86009, stacks = 0, procs = 1, hasProced = 0 } },
-        [86019] = { [1] = { id = 86019, stacks = 0, procs = 1, hasProced = 0 }, },
-        [146919] = { [1] = { id = 86019, stacks = 0, procs = 1, hasProced = 0 } },
-        [86015] = { [1] = { id = 86015, stacks = 0, procs = 1, hasProced = 0 }, },
-        [178028] = { [1] = { id = 86015, stacks = 0, procs = 1, hasProced = 0 } },
+        [86009] = { [1] = { id = 86009, procs = 1, hasProced = 0 }, },
+        [178020] = { [1] = { id = 86009, procs = 1, hasProced = 0 } },
+        [86019] = { [1] = { id = 86019, procs = 1, hasProced = 0 }, },
+        [146919] = { [1] = { id = 86019, procs = 1, hasProced = 0 } },
+        [86015] = { [1] = { id = 86015, procs = 1, hasProced = 0 }, },
+        [178028] = { [1] = { id = 86015, procs = 1, hasProced = 0 } },
     },
     -- [128] = {}, -- Green Balance
     -- [129] = {}, -- Winter's Embrace
@@ -1105,7 +1110,10 @@ FancyActionBar.specialClassEffectProcs =
     -- Necromancer
     -- [131] = {}, -- Grave Lord
     -- [132] = {}, -- Bone Tyrant
-    -- [133] = {}, -- Living Death
+    [133] =
+    { -- Living Death
+        [263461] = { [1] = { id = 263461, stacks = 2 } }, -- Nothing Wasted fades two stacks
+    },
 
     -- Templar
     -- [22] = {}, --Aedric Spear
@@ -1140,6 +1148,7 @@ FancyActionBar.needCombatEvent =
     [120612] = { duration = 16, result = ACTION_RESULT_POWER_ENERGIZE, skillLine = 133 }, -- Corpse Consumption II
     [185051] = { duration = 8, result = ACTION_RESULT_POWER_ENERGIZE, skillLine = 219 },  -- Implacable Outcome I
     [185070] = { duration = 8, result = ACTION_RESULT_POWER_ENERGIZE, skillLine = 219 },  -- Implacable Outcome II
+
 }
 
 FancyActionBar.traps =
