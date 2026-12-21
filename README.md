@@ -202,6 +202,10 @@ This menu contains settings that are shared across both keyboard and gamepad UI 
 
 Lists the currently slotted skill names and ability IDs for the skills on each action bar
 
+#### OTHER HOTBAR ABILITY IDS
+
+Lists the slotted skill names and ability IDs for the Override, Werewolf, Artifact Weapon, and Overload bars. Bars that are not present show `Not present`. Print Abilities to Chat prints each of those bars only when it is present.
+
 #### TRACKED EFFECTS
 
 Here you can edit which effect you want the timer for a specific skill to track. To track a different effect, make sure to enter the ID of the skill and the ID of the new effect, before clicking the button to confirm. 

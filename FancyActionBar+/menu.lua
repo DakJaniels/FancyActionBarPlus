@@ -2495,10 +2495,96 @@ function FancyActionBar.GetCurrentBarInfo(barIndex)
     return "\n" .. table.concat(listParts, "\n")
 end
 
+local OTHER_HOTBAR_ABILITY_LISTS =
+{
+    { barLabel = "Override Bar",        hotbarCategory = HOTBAR_CATEGORY_TEMPORARY,        listReference = "Override_Bar_List" },
+    { barLabel = "Werewolf Bar",        hotbarCategory = HOTBAR_CATEGORY_WEREWOLF,         listReference = "Werewolf_Bar_List" },
+    { barLabel = "Artifact Weapon Bar", hotbarCategory = HOTBAR_CATEGORY_DAEDRIC_ARTIFACT, listReference = "Artifact_Weapon_Bar_List" },
+    { barLabel = "Overload Bar",        hotbarCategory = HOTBAR_CATEGORY_OVERLOAD,         listReference = "Overload_Bar_List" },
+}
+
+--- @param hotbarCategory HotBarCategory
+--- @return boolean isPresent
+function FancyActionBar.IsHotbarCategoryPresent(hotbarCategory)
+    if GetActiveHotbarCategory() == hotbarCategory then
+        return true
+    end
+
+    for slotIndex = MIN_INDEX, ULT_INDEX do
+        if GetSlotType(slotIndex, hotbarCategory) ~= ACTION_TYPE_NOTHING then
+            return true
+        end
+    end
+
+    if hotbarCategory == HOTBAR_CATEGORY_WEREWOLF then
+        if IsPlayerInWerewolfForm() then
+            return true
+        end
+
+        if SKILLS_DATA_MANAGER:IsDataReady() then
+            local werewolfSkillLineData = SKILLS_DATA_MANAGER:GetWerewolfSkillLineData()
+            if werewolfSkillLineData and werewolfSkillLineData:IsAvailable() then
+                return true
+            end
+        end
+    end
+
+    return false
+end
+
+--- @param hotbarCategory HotBarCategory
+--- @return string barInfo
+function FancyActionBar.GetHotbarCategoryBarInfo(hotbarCategory)
+    local listParts = {}
+
+    for slotIndex = MIN_INDEX, ULT_INDEX do
+        local slotType = GetSlotType(slotIndex, hotbarCategory)
+        local boundId = GetSlotBoundId(slotIndex, hotbarCategory)
+        local line = "empty"
+
+        if slotType == ACTION_TYPE_CRAFTED_ABILITY then
+            local craftedId = boundId
+            local abilityId = GetAbilityIdForCraftedAbilityId(craftedId)
+            local abilityName = GetCraftedAbilityDisplayName(craftedId)
+            local scriptIds = { GetCraftedAbilityActiveScriptIds(craftedId) }
+            local primaryScriptName = (scriptIds[1] and scriptIds[1] ~= 0) and GetCraftedAbilityScriptDisplayName(scriptIds[1]) or ""
+            local secondaryScriptName = (scriptIds[2] and scriptIds[2] ~= 0) and GetCraftedAbilityScriptDisplayName(scriptIds[2]) or ""
+            local tertiaryScriptName = (scriptIds[3] and scriptIds[3] ~= 0) and GetCraftedAbilityScriptDisplayName(scriptIds[3]) or ""
+            line = "|cffa31a" .. abilityName .. "|r (" .. abilityId .. ")" .. ":" .. "\n  " .. primaryScriptName .. " (" .. tostring(scriptIds[1]) .. ")" .. "\n  " .. secondaryScriptName .. " (" .. tostring(scriptIds[2]) .. ")" .. "\n  " .. tertiaryScriptName .. " (" .. tostring(scriptIds[3]) .. ")"
+        elseif slotType == ACTION_TYPE_ABILITY and boundId > 0 then
+            local abilityName = GetAbilityName(boundId)
+            line = "|cffa31a" .. abilityName .. "|r (" .. boundId .. ")"
+        elseif slotType ~= ACTION_TYPE_NOTHING and boundId > 0 then
+            local slotName = GetSlotName(slotIndex, hotbarCategory)
+            line = "|cffa31a" .. slotName .. "|r (" .. boundId .. ")"
+        end
+
+        listParts[#listParts + 1] = line
+    end
+
+    return "\n" .. table.concat(listParts, "\n")
+end
+
+--- @param hotbarCategory HotBarCategory
+--- @return string displayText
+function FancyActionBar.GetOtherHotbarDisplayText(hotbarCategory)
+    if FancyActionBar.IsHotbarCategoryPresent(hotbarCategory) then
+        return FancyActionBar.GetHotbarCategoryBarInfo(hotbarCategory)
+    end
+    return "Not present"
+end
+
 function FancyActionBar.UpdateSlottedSkillsDecriptions()
     if settingsPageCreated then
         Front_Bar_List.desc:SetText(FancyActionBar.GetCurrentBarInfo(0))
         Back_Bar_List.desc:SetText(FancyActionBar.GetCurrentBarInfo(1))
+        for listIndex = 1, #OTHER_HOTBAR_ABILITY_LISTS do
+            local otherHotbarList = OTHER_HOTBAR_ABILITY_LISTS[listIndex]
+            local listControl = _G[otherHotbarList.listReference]
+            if listControl and listControl.desc then
+                listControl.desc:SetText(FancyActionBar.GetOtherHotbarDisplayText(otherHotbarList.hotbarCategory))
+            end
+        end
     end
 end
 
@@ -7189,6 +7275,75 @@ function FancyActionBar.BuildMenu(sv, cv, defaults)
                                         for line in string.gmatch(info[2], "[^\r\n]+") do
                                             CHAT_ROUTER:AddSystemMessage(line)
                                         end
+                                    end
+                                end,
+                                width = "full",
+                            },
+                        },
+                    },
+
+                    {
+                        type = "submenu",
+                        name = "|cFFFACDOther Hotbar Ability IDs|r",
+                        controls =
+                        {
+                            {
+                                type = "description",
+                                title = "Override Bar",
+                                text = function ()
+                                    return FancyActionBar.GetOtherHotbarDisplayText(HOTBAR_CATEGORY_TEMPORARY)
+                                end,
+                                width = "half",
+                                reference = "Override_Bar_List",
+                            },
+                            {
+                                type = "description",
+                                title = "Werewolf Bar",
+                                text = function ()
+                                    return FancyActionBar.GetOtherHotbarDisplayText(HOTBAR_CATEGORY_WEREWOLF)
+                                end,
+                                width = "half",
+                                reference = "Werewolf_Bar_List",
+                            },
+                            {
+                                type = "description",
+                                title = "Artifact Weapon Bar",
+                                text = function ()
+                                    return FancyActionBar.GetOtherHotbarDisplayText(HOTBAR_CATEGORY_DAEDRIC_ARTIFACT)
+                                end,
+                                width = "half",
+                                reference = "Artifact_Weapon_Bar_List",
+                            },
+                            {
+                                type = "description",
+                                title = "Overload Bar",
+                                text = function ()
+                                    return FancyActionBar.GetOtherHotbarDisplayText(HOTBAR_CATEGORY_OVERLOAD)
+                                end,
+                                width = "half",
+                                reference = "Overload_Bar_List",
+                            },
+                            {
+                                type = "button",
+                                name = "Print Abilities to Chat",
+                                tooltip = "Print the currently present override, werewolf, artifact weapon, and overload bar ability info to chat.",
+                                func = function ()
+                                    local printedAnyBar = false
+
+                                    for listIndex = 1, #OTHER_HOTBAR_ABILITY_LISTS do
+                                        local otherHotbarList = OTHER_HOTBAR_ABILITY_LISTS[listIndex]
+                                        if FancyActionBar.IsHotbarCategoryPresent(otherHotbarList.hotbarCategory) then
+                                            printedAnyBar = true
+                                            local barInfo = FancyActionBar.GetHotbarCategoryBarInfo(otherHotbarList.hotbarCategory)
+                                            CHAT_ROUTER:AddSystemMessage(otherHotbarList.barLabel .. ":")
+                                            for line in string.gmatch(barInfo, "[^\r\n]+") do
+                                                CHAT_ROUTER:AddSystemMessage(line)
+                                            end
+                                        end
+                                    end
+
+                                    if not printedAnyBar then
+                                        CHAT_ROUTER:AddSystemMessage("No other hotbar abilities present.")
                                     end
                                 end,
                                 width = "full",
