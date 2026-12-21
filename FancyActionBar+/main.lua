@@ -7053,6 +7053,7 @@ end
 function FancyActionBar.Initialize()
     SV = ZO_SavedVars:NewAccountWide("FancyActionBarSV", FancyActionBar.variableVersion, nil, defaultSettings, GetWorldName())
     CV = ZO_SavedVars:NewCharacterIdSettings("FancyActionBarSV", FancyActionBar.variableVersion, nil, FancyActionBar.defaultCharacter, GetWorldName())
+    FancyActionBar.BindMenuSavedVars(SV, CV)
     -- Initialize saved variables
     if SV.abMove == nil then
         SV.abMove = {}

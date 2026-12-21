@@ -2850,6 +2850,11 @@ end
 -------------------------------------------------------------------------------
 ------------------------------[    Addon Menu    ]-----------------------------
 -------------------------------------------------------------------------------
+function FancyActionBar.BindMenuSavedVars(savedVars, characterVars)
+    SV = savedVars
+    CV = characterVars
+end
+
 function FancyActionBar.BuildMenu(sv, cv, defaults)
     SV = sv
     CV = cv
@@ -9697,7 +9702,7 @@ function FancyActionBar.ApplyDeathStateOption()
 end
 
 function FancyActionBar.UpdateScale(scaleValue)
-    if HUDitorTools and not SV.forceAzurahMover and not ZO_IsConsoleOrGameCoreUI() then
+    if HUDitorTools and SV and not SV.forceAzurahMover and not ZO_IsConsoleOrGameCoreUI() then
         local saveKey = ACTION_BAR:GetName()
         local appearanceRow = HUDitorTools.GetAppearanceRow(saveKey) or {}
         HUDitorTools.SetAppearanceRow(saveKey, {
@@ -9706,8 +9711,13 @@ function FancyActionBar.UpdateScale(scaleValue)
             fontSize = appearanceRow.fontSize,
             fontOutline = appearanceRow.fontOutline,
         })
-        HUDitorTools.ApplyElementAppearance(FancyActionBar.GetHUDElementForControl(ACTION_BAR))
-        HUDitorTools.RebuildHudEditorIfShowing()
+        local actionBarElement = FancyActionBar.GetHUDElementForControl(ACTION_BAR)
+        if actionBarElement then
+            HUDitorTools.ApplyElementAppearance(actionBarElement)
+            HUDitorTools.RebuildHudEditorIfShowing()
+        else
+            ACTION_BAR:SetScale(scaleValue)
+        end
     else
         ACTION_BAR:SetScale(scaleValue)
     end
