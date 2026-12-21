@@ -1281,18 +1281,29 @@ local function GetChangedSkills()
 
     for id, cfg in pairs(changes) do
         local craftedId = GetAbilityCraftedAbilityId(id)
-        local str = GetAbilityName(id)
+        local strParts = { GetAbilityName(id) }
         if type(cfg) == "table" then
             if craftedId ~= 0 then
                 local craftedAbilityDisplayName = GetCraftedAbilityDisplayName(craftedId)
                 if cfg[1] ~= nil then -- Parsing for Fallback IDs
                     if cfg[1] == true then
-                        str = str .. " (" .. tostring(id) .. ")"
+                        strParts[#strParts + 1] = " ("
+                        strParts[#strParts + 1] = tostring(id)
+                        strParts[#strParts + 1] = ")"
                     elseif cfg[1] == false then
-                        str = str .. " (Disabled)"
+                        strParts[#strParts + 1] = " (Disabled)"
                     else
-                        str = craftedAbilityDisplayName .. " (" .. tostring(id) .. "=>" .. tostring(cfg[1]) .. ")" .. " " .. GetAbilityName(cfg[1])
+                        strParts = {
+                            craftedAbilityDisplayName,
+                            " (",
+                            tostring(id),
+                            "=>",
+                            tostring(cfg[1]),
+                            ") ",
+                            GetAbilityName(cfg[1]),
+                        }
                     end
+                    local str = table.concat(strParts)
                     changedSkillStrings[id] = str
                     changedSkillIds[str] = id
                     table.insert(skills, str)
@@ -1306,20 +1317,23 @@ local function GetChangedSkills()
                             "/" ..
                             (GetCraftedAbilityScriptDisplayName(scripts[2]) or "?") ..
                             "/" .. (GetCraftedAbilityScriptDisplayName(scripts[3]) or "?") .. "]")
-                        local scribedStr = craftedAbilityDisplayName .. scriptsStr
+                        local scribedStrParts = { craftedAbilityDisplayName, scriptsStr }
                         if type(effect) == "table" then
                             local a = effect[1]
                             SetCraftedAbilityScriptSelectionOverride(tonumber(craftedId), scripts[1], scripts[2], scripts[3])
                             local suffixStr = " (" .. tostring(id) .. "=>" .. tostring(a) .. ")" .. " " .. GetAbilityName(a)
-                            scribedStr = scribedStr .. suffixStr
+                            scribedStrParts[#scribedStrParts + 1] = suffixStr
                             ResetCraftedAbilityScriptSelectionOverride()
                         elseif effect == true then
-                            scribedStr = scribedStr .. " (" .. tostring(id) .. ")"
+                            scribedStrParts[#scribedStrParts + 1] = " ("
+                            scribedStrParts[#scribedStrParts + 1] = tostring(id)
+                            scribedStrParts[#scribedStrParts + 1] = ")"
                         elseif effect == false then
-                            scribedStr = scribedStr .. " (Disabled)"
+                            scribedStrParts[#scribedStrParts + 1] = " (Disabled)"
                         else
-                            scribedStr = scribedStr .. " (Not Tracked)"
+                            scribedStrParts[#scribedStrParts + 1] = " (Not Tracked)"
                         end
+                        local scribedStr = table.concat(scribedStrParts)
                         changedSkillStrings[scribedId] = scribedStr
                         changedSkillIds[scribedStr] = scribedId
                         table.insert(skills, scribedStr)
@@ -1327,19 +1341,28 @@ local function GetChangedSkills()
                 end
             else
                 local a = cfg[1] or id
-                str = str .. " (" .. tostring(id) .. "=>" .. tostring(a) .. ")" .. " " .. GetAbilityName(a)
+                strParts[#strParts + 1] = " ("
+                strParts[#strParts + 1] = tostring(id)
+                strParts[#strParts + 1] = "=>"
+                strParts[#strParts + 1] = tostring(a)
+                strParts[#strParts + 1] = ") "
+                strParts[#strParts + 1] = GetAbilityName(a)
+                local str = table.concat(strParts)
                 changedSkillStrings[id] = str
                 changedSkillIds[str] = id
                 table.insert(skills, str)
             end
         else
             if cfg == true then
-                str = str .. " (" .. tostring(id) .. ")"
+                strParts[#strParts + 1] = " ("
+                strParts[#strParts + 1] = tostring(id)
+                strParts[#strParts + 1] = ")"
             elseif cfg == false then
-                str = str .. " (Disabled)"
+                strParts[#strParts + 1] = " (Disabled)"
             else
-                str = str .. " (Not Tracked)"
+                strParts[#strParts + 1] = " (Not Tracked)"
             end
+            local str = table.concat(strParts)
             changedSkillStrings[id] = str
             changedSkillIds[str] = id
             table.insert(skills, str)
@@ -2441,7 +2464,7 @@ end
 -- end
 
 function FancyActionBar.GetCurrentBarInfo(barIndex)
-    local list = ""
+    local listParts = {}
     local weaponType = barIndex == 0 and FancyActionBar.weaponFront or FancyActionBar.weaponBack
 
     for i = 3, 8 do
@@ -2467,9 +2490,9 @@ function FancyActionBar.GetCurrentBarInfo(barIndex)
             end
         end
 
-        list = list .. "\n" .. line
+        listParts[#listParts + 1] = line
     end
-    return list
+    return "\n" .. table.concat(listParts, "\n")
 end
 
 function FancyActionBar.UpdateSlottedSkillsDecriptions()
